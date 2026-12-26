@@ -1,14 +1,37 @@
 (() => {
   const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
 
-  /* The menu is a native dialog: focus and Escape are handled by the browser */
-  const menu = $('#menu');
+  /* Menu and audit form are native dialogs: focus and Escape are handled by the browser */
+  const menu = $('#menu'), audit = $('#audit-dialog');
   $('.menu-open').addEventListener('click', () => menu.showModal());
   menu.addEventListener('click', e => { if (e.target.closest('a, .menu-close')) menu.close(); });
+  $$('[data-quote]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); audit.showModal(); }));
+  audit.addEventListener('click', e => { if (e.target === audit || e.target.closest('.menu-close')) audit.close(); });
 
-  /* Old and new website comparison */
-  const cmp = $('#cmp'), setCmp = () => cmp.parentElement.style.setProperty('--x', cmp.value + '%');
-  cmp.addEventListener('input', setCmp); setCmp();
+  /* Hero: show each service once, then settle on the first phrase */
+  const words = $$('.words > span');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    let n = 0;
+    const id = setInterval(() => {
+      words[n % words.length].classList.remove('on');
+      words[++n % words.length].classList.add('on');
+      if (n === words.length) clearInterval(id);
+    }, 2000);
+  }
+
+  /* Back to top button with a progress ring */
+  const up = $('.up');
+  let queued = false;
+  addEventListener('scroll', () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      up.classList.toggle('show', scrollY > 600);
+      up.style.setProperty('--p', 100 * scrollY / (document.documentElement.scrollHeight - innerHeight) + '%');
+    });
+  }, { passive: true });
 
   /* Audit form */
   const form = $('#audit-form'), status = $('#form-status'), f = form.elements;
@@ -33,7 +56,7 @@
     if (bad.length) { f[bad[0]].focus(); return; }
     const url = form.dataset.endpoint, v = n => f[n].value.trim();
     if (!url) {
-      const text = `Hi QuantumQuery, I'm ${v('name')}, I run ${v('business')}, and I need help with: ${v('service')}. Reach me at ${v('contact')}.`;
+      const text = `Hi QuantumQuery, I'm ${v('name')}, I run ${v('business')}, and I need help with: ${v('service')}. Reach me at ${v('contact')}. ${v('message')}`.trim();
       open(`${form.action}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
       say('Your request is written out in WhatsApp. Press send there and it reaches us. If WhatsApp did not open, message +91 90879 62062.');
       return;
